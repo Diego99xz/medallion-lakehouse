@@ -1,139 +1,316 @@
-# Medallion Lakehouse
+# Medallion Lakehouse | Data Engineering
 
-Projeto educacional de Engenharia de Dados que demonstra um pipeline simples com a arquitetura Medallion e DuckDB.
+![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![Pandas](https://img.shields.io/badge/Pandas-150458?style=for-the-badge&logo=pandas&logoColor=white)
+![DuckDB](https://img.shields.io/badge/DuckDB-FFF000?style=for-the-badge&logo=duckdb&logoColor=black)
+![SQL](https://img.shields.io/badge/SQL-4479A1?style=for-the-badge&logoColor=white)
+![Jupyter](https://img.shields.io/badge/Jupyter-F37626?style=for-the-badge&logo=jupyter&logoColor=white)
 
-## Objetivo
+## 📌 Sobre o projeto
 
-Demonstrar o fluxo de ingestão, tratamento e refinamento de dados em um lakehouse didático, utilizando Python, Pandas, SQL e Jupyter Notebook.
+Projeto prático de Engenharia de Dados que demonstra a implementação de um pipeline **End-to-End**, baseado na arquitetura Medallion, utilizando Python, Pandas, SQL e DuckDB.
 
-O projeto preserva os dados brutos da pasta `landing`, cria uma tabela Bronze com os registros de origem, uma tabela Silver com os dados padronizados e uma dimensão Gold pronta para análise.
+O pipeline contempla todo o ciclo de processamento dos dados, desde a ingestão de arquivos CSV até a disponibilização de uma dimensão de produtos estruturada para consumo analítico.
 
-## Arquitetura Medallion
+Desenvolvido com foco em simplicidade, organização, rastreabilidade e transformação progressiva dos dados, o projeto apresenta conceitos de Engenharia de Dados em um ambiente local, sem a necessidade de infraestrutura em nuvem.
+
+## 🎯 Objetivos
+
+- Implementar um pipeline de dados End-to-End.
+- Aplicar os conceitos da arquitetura Medallion.
+- Preservar os dados originais para rastreabilidade.
+- Realizar tratamento, padronização e deduplicação de registros.
+- Aplicar transformações utilizando Python e SQL.
+- Disponibilizar dados refinados para consumo analítico.
+- Garantir uma estrutura de processamento simples e reproduzível.
+
+## 🏗️ Arquitetura de dados
+
+O projeto utiliza a arquitetura Medallion, organizando os dados em camadas com diferentes níveis de qualidade e refinamento.
 
 ```mermaid
 flowchart LR
-    A[Arquivos CSV<br/>landing] --> B[01_ingestao.ipynb]
-    B --> C[(bronze_z0019)]
-    C --> D[02_enriquecimento.ipynb]
-    D --> E[(produtos)]
-    E --> F[03_refinamento.ipynb]
-    F --> G[(dim_produtos)]
+    A["SOURCE<br/>Arquivos CSV"]
+    B["LANDING<br/>Dados originais"]
+    C[("BRONZE<br/>bronze_z0019")]
+    D[("SILVER<br/>produtos")]
+    E[("GOLD<br/>dim_produtos")]
+
+    A --> B
+    B -->|Ingestão| C
+    C -->|Enriquecimento| D
+    D -->|Refinamento| E
+
+    style A fill:#7C3AED,stroke:#5B21B6,color:#FFFFFF
+    style B fill:#2563EB,stroke:#1D4ED8,color:#FFFFFF
+    style C fill:#CD7F32,stroke:#8B4513,color:#FFFFFF
+    style D fill:#C0C0C0,stroke:#808080,color:#222222
+    style E fill:#FFD700,stroke:#B8860B,color:#222222
 ```
 
-## Tecnologias utilizadas
+| Camada | Responsabilidade | Dados |
+|---|---|---|
+| Landing | Armazenamento dos arquivos originais | CSV |
+| Bronze | Ingestão e rastreabilidade | Dados brutos |
+| Silver | Enriquecimento e padronização | Dados tratados |
+| Gold | Refinamento e modelagem analítica | Dimensão de produtos |
 
-- Python
-- Pandas
-- SQL
-- DuckDB
-- Jupyter Notebook
+## 🛠️ Stack tecnológica
 
-## Estrutura do projeto
+| Tecnologia | Aplicação |
+|---|---|
+| Python | Processamento e integração de dados |
+| Pandas | Manipulação e transformação de DataFrames |
+| SQL | Consultas, transformações e deduplicação |
+| DuckDB | Armazenamento e processamento analítico local |
+| Jupyter Notebook | Desenvolvimento e execução dos pipelines |
+| Git | Controle de versão |
+| GitHub | Versionamento e publicação do projeto |
+
+## 📂 Estrutura do repositório
 
 ```text
 medallion-lakehouse/
+│
 ├── landing/
 │   ├── z0019_1.csv
 │   └── z0019_2.csv
+│
 ├── scripts/
 │   ├── 01_ingestao.ipynb
 │   ├── 02_enriquecimento.ipynb
 │   ├── 03_refinamento.ipynb
 │   └── dados_duckdb.db
+│
 ├── .gitignore
 ├── requirements.txt
 └── README.md
 ```
 
-## Camadas de dados
+## ⚙️ Pipeline de processamento
 
-### Bronze
+### Landing — Dados de origem
 
-A tabela `bronze_z0019` recebe os registros dos arquivos CSV sem alteração das regras de negócio.
+Camada responsável por armazenar os arquivos CSV utilizados como fonte de dados.
 
-- Inclui `nome_arquivo`, para identificar a origem.
-- Inclui `data_ingestao`, para registrar o momento da carga.
-- Preserva as colunas originais: `NATBR`, `MAKTX`, `WERKS`, `MAINS` e `LABST`.
+Os arquivos são preservados em seu formato original, permitindo a rastreabilidade e o reprocessamento das informações.
 
-### Silver
+**Arquivos de entrada:**
 
-A tabela `produtos` contém os dados enriquecidos e padronizados.
+- `z0019_1.csv`
+- `z0019_2.csv`
 
-- Seleciona registros a partir de 11/01/2025.
-- Mantém apenas o registro mais recente de cada `NATBR`.
-- Renomeia as colunas para `id`, `nm_produto`, `id_categoria`, `id_fornecedor` e `vl_preco`.
+### Bronze — Ingestão
 
-### Gold
+**Notebook:** `01_ingestao.ipynb`
 
-A tabela `dim_produtos` representa a dimensão final utilizada para consulta.
+Responsável pela leitura dos arquivos da camada Landing e pelo carregamento dos registros no DuckDB.
 
-- `id_produto`: identificador do produto.
-- `nm_produto`: descrição do produto.
-- `vl_produto`: maior preço preservado pelo refinamento.
+Principais operações:
 
-## Pré-requisitos
+- Leitura dos arquivos CSV.
+- Consolidação dos registros de origem.
+- Preservação das colunas originais.
+- Inclusão de metadados de ingestão.
+- Armazenamento dos dados na tabela Bronze.
+
+**Metadados adicionados:**
+
+| Coluna | Descrição |
+|---|---|
+| `nome_arquivo` | Identificação do arquivo de origem |
+| `data_ingestao` | Data e horário do processamento |
+
+**Tabela de destino:** `bronze_z0019`
+
+### Silver — Enriquecimento
+
+**Notebook:** `02_enriquecimento.ipynb`
+
+Responsável pelo tratamento e pela padronização dos registros provenientes da camada Bronze.
+
+Principais operações:
+
+- Seleção dos registros a partir de 11/01/2025.
+- Deduplicação por identificador de produto.
+- Seleção do registro mais recente.
+- Padronização dos nomes das colunas.
+- Transformação dos dados para a camada Silver.
+
+A deduplicação utiliza a função de janela `ROW_NUMBER()`, permitindo identificar o registro prioritário de cada produto.
+
+**Mapeamento DE/PARA:**
+
+| Origem — Bronze | Destino — Silver |
+|---|---|
+| `NATBR` | `id` |
+| `MAKTX` | `nm_produto` |
+| `WERKS` | `id_categoria` |
+| `MAINS` | `id_fornecedor` |
+| `LABST` | `vl_preco` |
+
+**Tabela de destino:** `produtos`
+
+### Gold — Refinamento
+
+**Notebook:** `03_refinamento.ipynb`
+
+Responsável pela preparação dos dados para consumo analítico, consolidando a dimensão de produtos.
+
+Principais operações:
+
+- Seleção dos atributos relevantes.
+- Remoção de colunas desnecessárias.
+- Refinamento e consolidação dos registros.
+- Padronização da estrutura final.
+- Disponibilização da dimensão de produtos.
+
+**Modelo de dados final:**
+
+| Coluna | Descrição |
+|---|---|
+| `id_produto` | Identificador do produto |
+| `nm_produto` | Nome do produto |
+| `vl_produto` | Valor do produto após o refinamento |
+
+**Tabela de destino:** `dim_produtos`
+
+## 🔄 Fluxo de execução
+
+```mermaid
+flowchart TD
+    A["01_ingestao.ipynb"]
+    B["02_enriquecimento.ipynb"]
+    C["03_refinamento.ipynb"]
+    D["Dimensão de produtos"]
+
+    A --> B
+    B --> C
+    C --> D
+
+    style A fill:#CD7F32,stroke:#8B4513,color:#FFFFFF
+    style B fill:#C0C0C0,stroke:#808080,color:#222222
+    style C fill:#FFD700,stroke:#B8860B,color:#222222
+    style D fill:#15803D,stroke:#166534,color:#FFFFFF
+```
+
+| Ordem | Notebook | Processo | Destino |
+|---|---|---|---|
+| 01 | `01_ingestao.ipynb` | Ingestão | Bronze |
+| 02 | `02_enriquecimento.ipynb` | Enriquecimento | Silver |
+| 03 | `03_refinamento.ipynb` | Refinamento | Gold |
+
+## 🚀 Como executar o projeto
+
+### Pré-requisitos
 
 - Python 3.10 ou superior
-- Jupyter Notebook
+- Git
 - Pip
+- Jupyter Notebook
 
-## Instalação
+### 1. Acesse o diretório do projeto
 
-Crie e ative um ambiente virtual:
+```powershell
+cd medallion-lakehouse
+```
+
+### 2. Crie um ambiente virtual
 
 ```powershell
 python -m venv .venv
-.\\.venv\\Scripts\\Activate.ps1
 ```
 
-Instale as dependências:
+### 3. Ative o ambiente virtual
+
+**Windows — PowerShell:**
 
 ```powershell
+.\.venv\Scripts\Activate.ps1
+```
+
+**Linux ou macOS:**
+
+```bash
+source .venv/bin/activate
+```
+
+### 4. Instale as dependências
+
+```bash
 pip install -r requirements.txt
 ```
 
-## Execução
+### 5. Inicie o Jupyter Notebook
 
-Abra o Jupyter pelo diretório raiz:
-
-```powershell
+```bash
 jupyter notebook
 ```
 
-Execute os notebooks nesta ordem:
+### 6. Execute os notebooks
 
-1. `scripts/01_ingestao.ipynb`
-2. `scripts/02_enriquecimento.ipynb`
-3. `scripts/03_refinamento.ipynb`
+Execute os notebooks na ordem numérica apresentada no fluxo de execução, utilizando a opção **Run All Cells**.
 
-Cada notebook pode ser executado pela opção **Run All Cells**. As tabelas derivadas são recriadas durante a execução, permitindo repetir o fluxo sem acumular registros duplicados.
+## 📊 Resultados esperados
 
-## Resultado esperado
+O processamento transforma os registros brutos dos arquivos CSV em uma dimensão de produtos organizada para consumo analítico.
 
-Com os dois arquivos atuais da landing, a ingestão produz 6 registros na tabela Bronze.
+| Camada | Tabela | Registros esperados |
+|---|---|---:|
+| Bronze | `bronze_z0019` | 6 |
+| Silver | `produtos` | 5 |
+| Gold | `dim_produtos` | 5 |
 
-A etapa de enriquecimento identifica 5 produtos únicos na tabela Silver. O produto `PREGO`, que possui registros nos dois arquivos, permanece apenas uma vez com o valor `60`.
+### Consulta da camada Gold
 
-A etapa final produz 5 registros na dimensão `dim_produtos`:
+```sql
+SELECT
+    id_produto,
+    nm_produto,
+    vl_produto
+FROM dim_produtos
+ORDER BY id_produto;
+```
+
+**Resultado esperado:**
 
 | id_produto | nm_produto | vl_produto |
 |---:|---|---:|
-| 10001 | PARAFUSO | 100 |
-| 10002 | MARTELO | 1500 |
-| 10003 | PREGO | 60 |
-| 10004 | SERRA | 200 |
-| 10005 | MACHADO | 100 |
+| 10001 | PARAFUSO | 100.00 |
+| 10002 | MARTELO | 1500.00 |
+| 10003 | PREGO | 60.00 |
+| 10004 | SERRA | 200.00 |
+| 10005 | MACHADO | 100.00 |
 
-## Conceitos aplicados
+## 🧠 Conceitos de Engenharia de Dados aplicados
 
-- Arquitetura Medallion
-- Ingestão de dados
-- Metadados de origem e carga
-- Janelas SQL com `ROW_NUMBER`
-- Padronização de nomes e tipos
-- Separação entre dados brutos, enriquecidos e refinados
-- Execução reproduzível de pipeline
+- Arquitetura Medallion.
+- Pipelines de dados End-to-End.
+- Ingestão e transformação de dados.
+- Processamento em lote (Batch Processing).
+- Data Lineage e rastreabilidade de origem.
+- Metadados de ingestão.
+- Deduplicação de registros.
+- SQL Window Functions.
+- Padronização de schemas.
+- Modelagem dimensional.
+- Separação de responsabilidades entre camadas.
+- Controle de versão.
 
-## Conclusão
+## 📚 Documentação de referência
 
-Este projeto demonstra de forma simples como arquivos CSV podem ser preparados em Python e organizados em camadas analíticas no DuckDB. A separação entre Bronze, Silver e Gold facilita a compreensão do fluxo de dados sem introduzir a complexidade de uma plataforma de produção.
+- [Python](https://docs.python.org/3/)
+- [Pandas](https://pandas.pydata.org/docs/)
+- [DuckDB](https://duckdb.org/docs/)
+- [Jupyter Notebook](https://docs.jupyter.org/)
+- [Medallion Architecture](https://docs.databricks.com/en/lakehouse/medallion.html)
+
+## 📝 Considerações finais
+
+Este projeto demonstra a aplicação prática de conceitos fundamentais de Engenharia de Dados, utilizando uma arquitetura organizada em camadas e tecnologias de processamento analítico local.
+
+A proposta é apresentar um pipeline funcional, didático e de fácil reprodução, priorizando a clareza do código e a compreensão do ciclo de vida dos dados, sem introduzir complexidades desnecessárias de ambientes corporativos.
+
+---
+
+**Data Engineering | Python | SQL | DuckDB | Medallion Architecture**
